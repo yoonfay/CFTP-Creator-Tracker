@@ -121,40 +121,45 @@ const path = require('path');
 const fs = require('fs');
 
 // Determine the correct static file path
-// In Vercel: process.cwd() points to /var/task (project root)
+// In Vercel: process.cwd() and __dirname both point to /var/task (project root)
 // In local: __dirname points to project root
-// Try process.cwd() first (works in Vercel), fallback to __dirname
-let staticPath = process.cwd();
+let staticPath = null;
 
 // Debug: Log paths for troubleshooting
 console.log('📁 process.cwd():', process.cwd());
 console.log('📁 __dirname:', __dirname);
 
-// Check if css directory exists
-const cssPath = path.join(staticPath, 'css');
-const jsPath = path.join(staticPath, 'js');
-const cssExists = fs.existsSync(cssPath);
-const jsExists = fs.existsSync(jsPath);
+// Try different paths and find the one that has both css and js directories
+const pathsToTry = [
+    process.cwd(),           // Vercel: /var/task
+    __dirname,               // Local: project root, Vercel: /var/task
+    path.join(__dirname, '..'), // In case server.js is in a subdirectory
+];
 
-console.log('📁 CSS path exists at process.cwd():', cssExists);
-console.log('📁 JS path exists at process.cwd():', jsExists);
-
-// If files don't exist at process.cwd(), try __dirname
-if (!cssExists || !jsExists) {
-    const dirnameCssPath = path.join(__dirname, 'css');
-    const dirnameJsPath = path.join(__dirname, 'js');
-    if (fs.existsSync(dirnameCssPath) && fs.existsSync(dirnameJsPath)) {
-        staticPath = __dirname;
-        console.log('📁 Using __dirname for static files:', staticPath);
-    } else {
-        // Try parent of __dirname (in case server.js is in a subdirectory)
-        const parentPath = path.join(__dirname, '..');
-        const parentCssPath = path.join(parentPath, 'css');
-        if (fs.existsSync(parentCssPath)) {
-            staticPath = parentPath;
-            console.log('📁 Using parent path for static files:', staticPath);
-        }
+for (const testPath of pathsToTry) {
+    const cssPath = path.join(testPath, 'css');
+    const jsPath = path.join(testPath, 'js');
+    const indexPath = path.join(testPath, 'index.html');
+    
+    const cssExists = fs.existsSync(cssPath);
+    const jsExists = fs.existsSync(jsPath);
+    const indexExists = fs.existsSync(indexPath);
+    
+    console.log(`📁 Testing path: ${testPath}`);
+    console.log(`   CSS exists: ${cssExists}, JS exists: ${jsExists}, index.html exists: ${indexExists}`);
+    
+    // If we find a path with both css and js directories, use it
+    if (cssExists && jsExists && indexExists) {
+        staticPath = testPath;
+        console.log(`✅ Found valid static path: ${staticPath}`);
+        break;
     }
+}
+
+// If we still don't have a path, use process.cwd() as fallback
+if (!staticPath) {
+    staticPath = process.cwd();
+    console.log(`⚠️  Using fallback path: ${staticPath}`);
 }
 
 console.log('📁 Final static file path:', staticPath);
@@ -190,12 +195,35 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
     console.log('📄 Serving index.html for root route');
     const path = require('path');
-    const indexPath = path.join(req.app.locals.staticPath || __dirname, 'index.html');
+    const fs = require('fs');
+    
+    // Get static path from app.locals or calculate it
+    let staticPath = req.app.locals.staticPath;
+    if (!staticPath) {
+        // Fallback: try process.cwd() first, then __dirname, then parent
+        staticPath = process.cwd();
+        const testPath = path.join(staticPath, 'index.html');
+        if (!fs.existsSync(testPath)) {
+            staticPath = __dirname;
+            const testPath2 = path.join(staticPath, 'index.html');
+            if (!fs.existsSync(testPath2)) {
+                staticPath = path.join(__dirname, '..');
+            }
+        }
+    }
+    
+    const indexPath = path.join(staticPath, 'index.html');
+    console.log('   Using staticPath:', staticPath);
+    console.log('   indexPath:', indexPath);
+    console.log('   File exists:', fs.existsSync(indexPath));
+    
     res.sendFile(indexPath, (err) => {
         if (err) {
             console.error('❌ Error serving index.html:', err);
             console.error('   Attempted path:', indexPath);
             console.error('   __dirname:', __dirname);
+            console.error('   process.cwd():', process.cwd());
+            console.error('   staticPath:', staticPath);
             res.status(500).send('Error loading page');
         }
     });
@@ -205,11 +233,35 @@ app.get('/', (req, res) => {
 app.get('/pages/dashboard.html', (req, res) => {
     console.log('📄 Serving dashboard.html');
     const path = require('path');
-    const dashboardPath = path.join(req.app.locals.staticPath || __dirname, 'pages', 'dashboard.html');
+    const fs = require('fs');
+    
+    // Get static path from app.locals or calculate it
+    let staticPath = req.app.locals.staticPath;
+    if (!staticPath) {
+        // Fallback: try process.cwd() first, then __dirname, then parent
+        staticPath = process.cwd();
+        const testPath = path.join(staticPath, 'pages', 'dashboard.html');
+        if (!fs.existsSync(testPath)) {
+            staticPath = __dirname;
+            const testPath2 = path.join(staticPath, 'pages', 'dashboard.html');
+            if (!fs.existsSync(testPath2)) {
+                staticPath = path.join(__dirname, '..');
+            }
+        }
+    }
+    
+    const dashboardPath = path.join(staticPath, 'pages', 'dashboard.html');
+    console.log('   Using staticPath:', staticPath);
+    console.log('   dashboardPath:', dashboardPath);
+    console.log('   File exists:', fs.existsSync(dashboardPath));
+    
     res.sendFile(dashboardPath, (err) => {
         if (err) {
             console.error('❌ Error serving dashboard.html:', err);
             console.error('   Attempted path:', dashboardPath);
+            console.error('   __dirname:', __dirname);
+            console.error('   process.cwd():', process.cwd());
+            console.error('   staticPath:', staticPath);
             res.status(404).send('Dashboard page not found');
         }
     });
