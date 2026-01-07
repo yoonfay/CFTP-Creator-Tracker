@@ -186,13 +186,29 @@ app.get(/^\/(css|js)\/.+\.(css|js)$/, (req, res, next) => {
     console.log(`   process.cwd(): ${process.cwd()}`);
     console.log(`   __dirname: ${__dirname}`);
     
+    // List directory contents to debug
+    try {
+        const cwdContents = fs.readdirSync(process.cwd()).slice(0, 10);
+        console.log(`   process.cwd() contents (first 10): ${cwdContents.join(', ')}`);
+    } catch (e) {
+        console.log(`   Could not read process.cwd(): ${e.message}`);
+    }
+    
+    try {
+        const dirnameContents = fs.readdirSync(__dirname).slice(0, 10);
+        console.log(`   __dirname contents (first 10): ${dirnameContents.join(', ')}`);
+    } catch (e) {
+        console.log(`   Could not read __dirname: ${e.message}`);
+    }
+    
     // Try alternative paths if file doesn't exist
     if (!fs.existsSync(fullPath)) {
         console.log('   ⚠️  File not found at calculated path, trying alternatives...');
         const alternatives = [
             path.join(process.cwd(), filePath),
             path.join(__dirname, filePath),
-            path.join(__dirname, '..', filePath)
+            path.join(__dirname, '..', filePath),
+            path.join(process.cwd(), '..', filePath)
         ];
         
         for (const altPath of alternatives) {
@@ -214,7 +230,8 @@ app.get(/^\/(css|js)\/.+\.(css|js)$/, (req, res, next) => {
             }
         }
         console.error(`   ❌ File not found in any location`);
-        return next();
+        // Return 404 instead of falling through to 404 handler that serves HTML
+        return res.status(404).send('File not found');
     }
     
     // File exists, serve it
