@@ -167,6 +167,36 @@ console.log('📁 Final static file path:', staticPath);
 // Store staticPath in app.locals for use in 404 handler
 app.locals.staticPath = staticPath;
 
+// Explicit handlers for CSS and JS files BEFORE static middleware
+// This ensures they're always served with correct MIME types
+app.get(/^\/(css|js)\/.+\.(css|js)$/, (req, res, next) => {
+    const filePath = req.path;
+    const fullPath = path.join(staticPath, filePath);
+    
+    console.log(`📄 Serving static file: ${filePath}`);
+    console.log(`   Full path: ${fullPath}`);
+    console.log(`   File exists: ${fs.existsSync(fullPath)}`);
+    
+    if (fs.existsSync(fullPath)) {
+        // Set correct MIME type
+        if (filePath.endsWith('.css')) {
+            res.setHeader('Content-Type', 'text/css; charset=utf-8');
+        } else if (filePath.endsWith('.js')) {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        }
+        res.sendFile(fullPath, (err) => {
+            if (err) {
+                console.error(`❌ Error serving ${filePath}:`, err);
+                next();
+            }
+        });
+    } else {
+        console.error(`❌ Static file not found: ${fullPath}`);
+        next();
+    }
+});
+
+// Serve static files with explicit MIME type handling
 app.use(express.static(staticPath, {
     index: false, // Don't auto-serve index.html, we'll handle it explicitly
     setHeaders: (res, filePath) => {
