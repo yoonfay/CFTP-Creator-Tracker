@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Handle logout
     const handleLogout = () => {
         authService.logout();
-        window.location.href = '../index.html';
+        window.location.href = '/';
     };
 
     logoutButton.addEventListener('click', handleLogout);

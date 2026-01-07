@@ -94,13 +94,8 @@ class AuthService {
     // Check authentication and redirect if needed
     requireAuth() {
         if (!this.checkSession()) {
-            // Redirect to login page
-            const currentPath = window.location.pathname;
-            if (!currentPath.includes('index.html') && !currentPath.endsWith('/')) {
-                window.location.href = '../index.html';
-            } else if (currentPath === '/') {
-                window.location.href = 'index.html';
-            }
+            // Redirect to login page using absolute path
+            window.location.href = '/';
             return false;
         }
         return true;
@@ -110,8 +105,8 @@ class AuthService {
     checkIfAlreadyAuthenticated() {
         if (this.checkSession()) {
             const currentPath = window.location.pathname;
-            if (currentPath.includes('index.html') || currentPath.endsWith('/') || currentPath === '') {
-                window.location.href = 'pages/dashboard.html';
+            if (currentPath.includes('index.html') || currentPath.endsWith('/') || currentPath === '' || currentPath === '/index.html') {
+                window.location.href = '/pages/dashboard.html';
                 return true;
             }
         }

@@ -57,8 +57,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const result = authService.login(username, password);
 
         if (result.success) {
-            // Login successful, redirect to dashboard
-            window.location.href = 'pages/dashboard.html';
+            // Login successful, redirect to dashboard using absolute path
+            window.location.href = '/pages/dashboard.html';
         } else {
             // Login failed
             showError(result.error);
