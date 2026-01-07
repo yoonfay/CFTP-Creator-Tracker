@@ -62,10 +62,34 @@ if (!N8N_CONFIG.WEBHOOK_URL) {
 }
 
 // CORS configuration - restrict to specific origins in production
+// For Vercel, we need to allow the Vercel domain
+const getAllowedOrigins = () => {
+    if (NODE_ENV === 'production') {
+        const allowed = process.env.ALLOWED_ORIGINS?.split(',').map(o => o.trim()).filter(o => o) || [];
+        // Add Vercel domain patterns if deploying to Vercel
+        const vercelUrl = process.env.VERCEL_URL;
+        if (vercelUrl) {
+            allowed.push(`https://${vercelUrl}`);
+        }
+        // Add Vercel preview and production URLs
+        if (process.env.VERCEL) {
+            // Allow any vercel.app subdomain
+            return (origin, callback) => {
+                if (!origin) return callback(null, true);
+                if (allowed.includes(origin) || origin.match(/^https:\/\/.*\.vercel\.app$/)) {
+                    callback(null, true);
+                } else {
+                    callback(new Error('Not allowed by CORS'));
+                }
+            };
+        }
+        return allowed.length > 0 ? allowed : '*';
+    }
+    return '*'; // Allow all origins in development
+};
+
 const corsOptions = {
-    origin: NODE_ENV === 'production' 
-        ? process.env.ALLOWED_ORIGINS?.split(',') || ['https://yourdomain.com']
-        : '*', // Allow all origins in development
+    origin: getAllowedOrigins(),
     credentials: true,
     optionsSuccessStatus: 200
 };
@@ -85,8 +109,42 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+// Request logging middleware (for debugging)
+app.use((req, res, next) => {
+    console.log(`📥 ${req.method} ${req.path} - ${new Date().toISOString()}`);
+    next();
+});
+
 // Serve static files from the current directory
-app.use(express.static('./'));
+// This serves CSS, JS, images, and other static assets
+app.use(express.static('./', {
+    index: false, // Don't auto-serve index.html, we'll handle it explicitly
+    extensions: ['html', 'css', 'js', 'json', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'ico']
+}));
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+    res.json({ 
+        status: 'ok', 
+        timestamp: new Date().toISOString(),
+        environment: NODE_ENV,
+        uptime: process.uptime(),
+        platform: process.platform,
+        nodeVersion: process.version
+    });
+});
+
+// Root route - serve index.html
+app.get('/', (req, res) => {
+    console.log('📄 Serving index.html for root route');
+    const indexPath = require('path').join(__dirname, 'index.html');
+    res.sendFile(indexPath, (err) => {
+        if (err) {
+            console.error('❌ Error serving index.html:', err);
+            res.status(500).send('Error loading page');
+        }
+    });
+});
 
 // Proxy endpoint for Prometric API
 app.post('/api/token', async (req, res) => {
@@ -1002,17 +1060,59 @@ app.all('/api/prometric/*', async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log('🚀 Server running!');
-    console.log(`📍 Environment: ${NODE_ENV}`);
-    console.log(`📍 Port: ${PORT}`);
-    if (NODE_ENV === 'development') {
-        console.log(`🔗 Local: http://localhost:${PORT}`);
-        console.log(`🔗 Open: http://localhost:${PORT}/index.html`);
-    } else {
-        console.log(`🔗 Production server ready`);
+// 404 handler for unknown routes
+app.use((req, res) => {
+    console.log(`❌ 404 - Route not found: ${req.method} ${req.path}`);
+    
+    // If it's an API route, return JSON
+    if (req.path.startsWith('/api/')) {
+        return res.status(404).json({
+            error: 'Not Found',
+            message: `API endpoint ${req.method} ${req.path} not found`,
+            path: req.path
+        });
     }
-    console.log('');
-    console.log('✅ CORS issues resolved - API calls will work through proxy');
+    
+    // For other routes, try to serve index.html (for SPA routing)
+    // This allows client-side routing to work
+    const indexPath = require('path').join(__dirname, 'index.html');
+    res.status(404).sendFile(indexPath, (err) => {
+        if (err) {
+            res.status(404).send('Page not found');
+        }
+    });
 });
+
+// Global error handler
+app.use((err, req, res, next) => {
+    console.error('❌ Unhandled Error:', err);
+    console.error('   Stack:', err.stack);
+    
+    res.status(err.status || 500).json({
+        error: 'Internal Server Error',
+        message: NODE_ENV === 'development' ? err.message : 'An error occurred',
+        ...(NODE_ENV === 'development' && { stack: err.stack })
+    });
+});
+
+// Export app for Vercel serverless functions
+module.exports = app;
+
+// Only start server if not in Vercel environment
+// Vercel will use the exported app via api/index.js
+if (process.env.VERCEL !== '1' && require.main === module) {
+    app.listen(PORT, () => {
+        console.log('🚀 Server running!');
+        console.log(`📍 Environment: ${NODE_ENV}`);
+        console.log(`📍 Port: ${PORT}`);
+        if (NODE_ENV === 'development') {
+            console.log(`🔗 Local: http://localhost:${PORT}`);
+            console.log(`🔗 Open: http://localhost:${PORT}/index.html`);
+        } else {
+            console.log(`🔗 Production server ready`);
+        }
+        console.log('');
+        console.log('✅ CORS issues resolved - API calls will work through proxy');
+    });
+}
 
