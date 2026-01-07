@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Tracker - Dashboard</title>
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1>Candidate Tracker</h1>
+                <button id="logoutButton" class="btn-secondary">Logout</button>
+            </div>
+        </header>
+
+        <main class="dashboard-main">
+            <div class="dashboard-welcome">
+                <h2>Welcome to Candidate Tracker</h2>
+                <p>Prometric API integration is active</p>
+            </div>
+
+            <div class="api-status-section">
+                <div class="status-card">
+                    <h3>API Connection Status</h3>
+                    <div id="apiStatus" class="status-indicator">
+                        <span class="status-dot"></span>
+                        <span id="statusText">Checking connection...</span>
+                    </div>
+                </div>
+
+                <div class="token-info-card">
+                    <h3>Authentication Token</h3>
+                    <div id="tokenInfo" class="token-display">
+                        <p class="loading">Loading token information...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-section">
+                <div class="tabs-container">
+                    <div class="tabs-header">
+                        <button class="tab-button active" data-tab="candidate-search">
+                            Candidate Search
+                        </button>
+                        <button class="tab-button" data-tab="ai-agent">
+                            AI Agent Query
+                        </button>
+                    </div>
+
+                    <!-- Candidate Search Tab -->
+                    <div id="candidate-search-tab" class="tab-content active">
+                        <h3>Candidate Management</h3>
+                        <p>Enter a candidate number to retrieve confirmation details.</p>
+                        
+                        <div class="candidate-form-container">
+                            <form id="candidateForm" class="candidate-form">
+                                <div class="form-row">
+                                    <div class="form-field">
+                                        <label for="candidateNumber">Candidate Number</label>
+                                        <input
+                                            type="text"
+                                            id="candidateNumber"
+                                            name="candidateNumber"
+                                            placeholder="Enter candidate number"
+                                            required
+                                            autocomplete="off"
+                                        />
+                                    </div>
+                                    <button type="submit" class="btn-search" id="searchButton">
+                                        <span class="btn-text">Get Confirmation</span>
+                                        <span class="loader hidden"></span>
+                                    </button>
+                                </div>
+                            </form>
+
+                            <div id="resultContainer" class="result-container hidden">
+                                <div class="result-header">
+                                    <h4>Result</h4>
+                                    <button id="clearResult" class="btn-clear">Clear</button>
+                                </div>
+                                <div id="resultContent" class="result-content">
+                                    <!-- Results will be displayed here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Agent Query Tab -->
+                    <div id="ai-agent-tab" class="tab-content">
+                        <h3>AI Agent Query</h3>
+                        <p>Enter candidate number and exam form to trigger the AI Agent workflow.</p>
+                        
+                        <div class="candidate-form-container">
+                            <form id="aiAgentForm" class="candidate-form">
+                                <div class="form-field">
+                                    <label for="aiCandidateNumber">Candidate Number</label>
+                                    <input
+                                        type="text"
+                                        id="aiCandidateNumber"
+                                        name="aiCandidateNumber"
+                                        placeholder="e.g., 1001223G"
+                                        required
+                                        autocomplete="off"
+                                    />
+                                </div>
+                                <div class="form-field">
+                                    <label for="examForm">Exam Form</label>
+                                    <input
+                                        type="text"
+                                        id="examForm"
+                                        name="examForm"
+                                        placeholder="e.g., L1AB Form 1"
+                                        required
+                                        autocomplete="off"
+                                    />
+                                </div>
+                                <button type="submit" class="btn-search" id="aiAgentSubmitButton">
+                                    <span class="btn-text">Submit Query</span>
+                                    <span class="loader hidden"></span>
+                                </button>
+                            </form>
+
+                            <div id="aiAgentResultContainer" class="result-container hidden">
+                                <div class="result-header">
+                                    <h4>Result</h4>
+                                    <button id="clearAiAgentResult" class="btn-clear">Clear</button>
+                                </div>
+                                <div id="aiAgentResultContent" class="result-content">
+                                    <!-- Results will be displayed here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="../js/config.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/dashboard.js"></script>
+</body>
+</html>
+
