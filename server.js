@@ -117,9 +117,9 @@ app.use((req, res, next) => {
 
 // Serve static files from the current directory
 // This serves CSS, JS, images, and other static assets
+// Note: index: false prevents auto-serving index.html, we handle it explicitly with root route
 app.use(express.static('./', {
-    index: false, // Don't auto-serve index.html, we'll handle it explicitly
-    extensions: ['html', 'css', 'js', 'json', 'png', 'jpg', 'jpeg', 'gif', 'svg', 'ico']
+    index: false // Don't auto-serve index.html, we'll handle it explicitly
 }));
 
 // Health check endpoint
