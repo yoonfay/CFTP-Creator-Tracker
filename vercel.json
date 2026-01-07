@@ -12,6 +12,14 @@
       "destination": "/api/index.js"
     },
     {
+      "source": "/css/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/js/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
       "source": "/pages/(.*)",
       "destination": "/api/index.js"
     },

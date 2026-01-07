@@ -171,29 +171,70 @@ app.locals.staticPath = staticPath;
 // This ensures they're always served with correct MIME types
 app.get(/^\/(css|js)\/.+\.(css|js)$/, (req, res, next) => {
     const filePath = req.path;
-    const fullPath = path.join(staticPath, filePath);
+    const currentStaticPath = req.app.locals.staticPath || staticPath;
+    const fullPath = path.join(currentStaticPath, filePath);
     
-    console.log(`📄 Serving static file: ${filePath}`);
-    console.log(`   Full path: ${fullPath}`);
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log('📄 STATIC FILE REQUEST');
+    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    console.log(`   Request path: ${filePath}`);
+    console.log(`   Static path from app.locals: ${req.app.locals.staticPath}`);
+    console.log(`   Static path variable: ${staticPath}`);
+    console.log(`   Using static path: ${currentStaticPath}`);
+    console.log(`   Full file path: ${fullPath}`);
     console.log(`   File exists: ${fs.existsSync(fullPath)}`);
+    console.log(`   process.cwd(): ${process.cwd()}`);
+    console.log(`   __dirname: ${__dirname}`);
     
-    if (fs.existsSync(fullPath)) {
-        // Set correct MIME type
-        if (filePath.endsWith('.css')) {
-            res.setHeader('Content-Type', 'text/css; charset=utf-8');
-        } else if (filePath.endsWith('.js')) {
-            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
-        }
-        res.sendFile(fullPath, (err) => {
-            if (err) {
-                console.error(`❌ Error serving ${filePath}:`, err);
-                next();
+    // Try alternative paths if file doesn't exist
+    if (!fs.existsSync(fullPath)) {
+        console.log('   ⚠️  File not found at calculated path, trying alternatives...');
+        const alternatives = [
+            path.join(process.cwd(), filePath),
+            path.join(__dirname, filePath),
+            path.join(__dirname, '..', filePath)
+        ];
+        
+        for (const altPath of alternatives) {
+            console.log(`   Testing: ${altPath} - exists: ${fs.existsSync(altPath)}`);
+            if (fs.existsSync(altPath)) {
+                console.log(`   ✅ Found file at: ${altPath}`);
+                const mimeType = filePath.endsWith('.css') 
+                    ? 'text/css; charset=utf-8' 
+                    : 'application/javascript; charset=utf-8';
+                res.setHeader('Content-Type', mimeType);
+                return res.sendFile(altPath, (err) => {
+                    if (err) {
+                        console.error(`   ❌ Error sending file: ${err.message}`);
+                        next();
+                    } else {
+                        console.log(`   ✅ File sent successfully`);
+                    }
+                });
             }
-        });
-    } else {
-        console.error(`❌ Static file not found: ${fullPath}`);
-        next();
+        }
+        console.error(`   ❌ File not found in any location`);
+        return next();
     }
+    
+    // File exists, serve it
+    const mimeType = filePath.endsWith('.css') 
+        ? 'text/css; charset=utf-8' 
+        : 'application/javascript; charset=utf-8';
+    
+    console.log(`   Setting MIME type: ${mimeType}`);
+    res.setHeader('Content-Type', mimeType);
+    
+    res.sendFile(fullPath, (err) => {
+        if (err) {
+            console.error(`   ❌ Error serving file: ${err.message}`);
+            console.error(`   Error stack: ${err.stack}`);
+            next();
+        } else {
+            console.log(`   ✅ File served successfully`);
+        }
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+    });
 });
 
 // Serve static files with explicit MIME type handling
