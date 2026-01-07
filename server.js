@@ -117,9 +117,19 @@ app.use((req, res, next) => {
 
 // Serve static files from the current directory
 // This serves CSS, JS, images, and other static assets
-// Note: index: false prevents auto-serving index.html, we handle it explicitly with root route
-app.use(express.static('./', {
-    index: false // Don't auto-serve index.html, we'll handle it explicitly
+// Note: __dirname in server.js points to project root (where server.js is located)
+const path = require('path');
+
+app.use(express.static(__dirname, {
+    index: false, // Don't auto-serve index.html, we'll handle it explicitly
+    setHeaders: (res, filePath) => {
+        // Ensure correct MIME types for static files
+        if (filePath.endsWith('.css')) {
+            res.setHeader('Content-Type', 'text/css; charset=utf-8');
+        } else if (filePath.endsWith('.js')) {
+            res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+        }
+    }
 }));
 
 // Health check endpoint
@@ -137,10 +147,13 @@ app.get('/health', (req, res) => {
 // Root route - serve index.html
 app.get('/', (req, res) => {
     console.log('📄 Serving index.html for root route');
-    const indexPath = require('path').join(__dirname, 'index.html');
+    const path = require('path');
+    const indexPath = path.join(__dirname, 'index.html');
     res.sendFile(indexPath, (err) => {
         if (err) {
             console.error('❌ Error serving index.html:', err);
+            console.error('   Attempted path:', indexPath);
+            console.error('   __dirname:', __dirname);
             res.status(500).send('Error loading page');
         }
     });
