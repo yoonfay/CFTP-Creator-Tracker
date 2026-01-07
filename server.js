@@ -190,13 +190,27 @@ app.get('/health', (req, res) => {
 app.get('/', (req, res) => {
     console.log('📄 Serving index.html for root route');
     const path = require('path');
-    const indexPath = path.join(__dirname, 'index.html');
+    const indexPath = path.join(req.app.locals.staticPath || __dirname, 'index.html');
     res.sendFile(indexPath, (err) => {
         if (err) {
             console.error('❌ Error serving index.html:', err);
             console.error('   Attempted path:', indexPath);
             console.error('   __dirname:', __dirname);
             res.status(500).send('Error loading page');
+        }
+    });
+});
+
+// Dashboard route - serve dashboard.html explicitly
+app.get('/pages/dashboard.html', (req, res) => {
+    console.log('📄 Serving dashboard.html');
+    const path = require('path');
+    const dashboardPath = path.join(req.app.locals.staticPath || __dirname, 'pages', 'dashboard.html');
+    res.sendFile(dashboardPath, (err) => {
+        if (err) {
+            console.error('❌ Error serving dashboard.html:', err);
+            console.error('   Attempted path:', dashboardPath);
+            res.status(404).send('Dashboard page not found');
         }
     });
 });
@@ -1116,10 +1130,11 @@ app.all('/api/prometric/*', async (req, res) => {
 });
 
 // 404 handler for unknown routes
-// IMPORTANT: This must come AFTER static middleware
+// IMPORTANT: This must come AFTER static middleware and explicit routes
 app.use((req, res) => {
     // Skip 404 logging for static file requests that should have been handled
     const isStaticFile = /\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot)$/i.test(req.path);
+    const isHtmlFile = /\.html?$/i.test(req.path);
     
     if (!isStaticFile) {
         console.log(`❌ 404 - Route not found: ${req.method} ${req.path}`);
@@ -1137,6 +1152,11 @@ app.use((req, res) => {
     // For static files that weren't found, return proper 404
     if (isStaticFile) {
         return res.status(404).send('File not found');
+    }
+    
+    // For HTML files that weren't found, return proper 404 (don't serve index.html)
+    if (isHtmlFile) {
+        return res.status(404).send('Page not found');
     }
     
     // For other routes, try to serve index.html (for SPA routing)
