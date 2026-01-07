@@ -117,10 +117,52 @@ app.use((req, res, next) => {
 
 // Serve static files from the current directory
 // This serves CSS, JS, images, and other static assets
-// Note: __dirname in server.js points to project root (where server.js is located)
 const path = require('path');
+const fs = require('fs');
 
-app.use(express.static(__dirname, {
+// Determine the correct static file path
+// In Vercel: process.cwd() points to /var/task (project root)
+// In local: __dirname points to project root
+// Try process.cwd() first (works in Vercel), fallback to __dirname
+let staticPath = process.cwd();
+
+// Debug: Log paths for troubleshooting
+console.log('📁 process.cwd():', process.cwd());
+console.log('📁 __dirname:', __dirname);
+
+// Check if css directory exists
+const cssPath = path.join(staticPath, 'css');
+const jsPath = path.join(staticPath, 'js');
+const cssExists = fs.existsSync(cssPath);
+const jsExists = fs.existsSync(jsPath);
+
+console.log('📁 CSS path exists at process.cwd():', cssExists);
+console.log('📁 JS path exists at process.cwd():', jsExists);
+
+// If files don't exist at process.cwd(), try __dirname
+if (!cssExists || !jsExists) {
+    const dirnameCssPath = path.join(__dirname, 'css');
+    const dirnameJsPath = path.join(__dirname, 'js');
+    if (fs.existsSync(dirnameCssPath) && fs.existsSync(dirnameJsPath)) {
+        staticPath = __dirname;
+        console.log('📁 Using __dirname for static files:', staticPath);
+    } else {
+        // Try parent of __dirname (in case server.js is in a subdirectory)
+        const parentPath = path.join(__dirname, '..');
+        const parentCssPath = path.join(parentPath, 'css');
+        if (fs.existsSync(parentCssPath)) {
+            staticPath = parentPath;
+            console.log('📁 Using parent path for static files:', staticPath);
+        }
+    }
+}
+
+console.log('📁 Final static file path:', staticPath);
+
+// Store staticPath in app.locals for use in 404 handler
+app.locals.staticPath = staticPath;
+
+app.use(express.static(staticPath, {
     index: false, // Don't auto-serve index.html, we'll handle it explicitly
     setHeaders: (res, filePath) => {
         // Ensure correct MIME types for static files
@@ -1074,8 +1116,14 @@ app.all('/api/prometric/*', async (req, res) => {
 });
 
 // 404 handler for unknown routes
+// IMPORTANT: This must come AFTER static middleware
 app.use((req, res) => {
-    console.log(`❌ 404 - Route not found: ${req.method} ${req.path}`);
+    // Skip 404 logging for static file requests that should have been handled
+    const isStaticFile = /\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot)$/i.test(req.path);
+    
+    if (!isStaticFile) {
+        console.log(`❌ 404 - Route not found: ${req.method} ${req.path}`);
+    }
     
     // If it's an API route, return JSON
     if (req.path.startsWith('/api/')) {
@@ -1086,9 +1134,14 @@ app.use((req, res) => {
         });
     }
     
+    // For static files that weren't found, return proper 404
+    if (isStaticFile) {
+        return res.status(404).send('File not found');
+    }
+    
     // For other routes, try to serve index.html (for SPA routing)
     // This allows client-side routing to work
-    const indexPath = require('path').join(__dirname, 'index.html');
+    const indexPath = path.join(req.app.locals.staticPath || __dirname, 'index.html');
     res.status(404).sendFile(indexPath, (err) => {
         if (err) {
             res.status(404).send('Page not found');
