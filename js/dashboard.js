@@ -392,6 +392,7 @@ const initializeAiAgentForm = () => {
     const aiAgentForm = document.getElementById('aiAgentForm');
     const aiCandidateNumberInput = document.getElementById('aiCandidateNumber');
     const examFormInput = document.getElementById('examForm');
+    const eligibilityEndDateInput = document.getElementById('eligibilityEndDate');
     const aiAgentSubmitButton = document.getElementById('aiAgentSubmitButton');
     const loader = aiAgentSubmitButton.querySelector('.loader');
     const btnText = aiAgentSubmitButton.querySelector('.btn-text');
@@ -405,6 +406,7 @@ const initializeAiAgentForm = () => {
 
         const candidateNumber = aiCandidateNumberInput.value.trim();
         const examForm = examFormInput.value.trim();
+        const eligibilityEndDate = eligibilityEndDateInput.value.trim();
 
         if (!candidateNumber) {
             showAiAgentError('Please enter a candidate number');
@@ -412,7 +414,12 @@ const initializeAiAgentForm = () => {
         }
 
         if (!examForm) {
-            showAiAgentError('Please enter an exam form');
+            showAiAgentError('Please select an exam form');
+            return;
+        }
+
+        if (!eligibilityEndDate) {
+            showAiAgentError('Please select an eligibility end date');
             return;
         }
 
@@ -420,7 +427,7 @@ const initializeAiAgentForm = () => {
         setAiAgentLoadingState(true);
 
         // Call the webhook endpoint
-        const result = await triggerN8nWebhook(candidateNumber, examForm);
+        const result = await triggerN8nWebhook(candidateNumber, examForm, eligibilityEndDate);
 
         // Hide loading state
         setAiAgentLoadingState(false);
@@ -447,9 +454,10 @@ const initializeAiAgentForm = () => {
                 'Full n8nResponse': JSON.stringify(n8nResponse, null, 2)
             });
             
-            // Get candidate number and exam form (from server response)
+            // Get candidate number, exam form, and eligibility end date (from server response)
             const candidateNumber = serverResponse.candidateNumber;
             const examForm = serverResponse.examForm;
+            const eligibilityEndDate = serverResponse.eligibilityEndDate;
             
             // Check if workflow was successful - explicitly check for FAILED status
             // Status must be exactly 'SUCCESS' (case-sensitive) to show success
@@ -463,7 +471,8 @@ const initializeAiAgentForm = () => {
                 status: status,
                 message: message,
                 candidateNumber: candidateNumber,
-                examForm: examForm
+                examForm: examForm,
+                eligibilityEndDate: eligibilityEndDate
             };
             
             if (!status) {
@@ -511,6 +520,10 @@ const initializeAiAgentForm = () => {
                 <span class="result-label">Exam Form:</span>
                 <span class="result-value">${data.examForm || 'N/A'}</span>
             </div>
+            <div class="result-item">
+                <span class="result-label">Eligibility End Date:</span>
+                <span class="result-value">${data.eligibilityEndDate || 'N/A'}</span>
+            </div>
         `;
         resultContainer.classList.remove('hidden');
     };
@@ -555,6 +568,14 @@ const initializeAiAgentForm = () => {
                     </div>
                 `;
             }
+            if (data.eligibilityEndDate) {
+                errorHtml += `
+                    <div class="result-item">
+                        <span class="result-label">Eligibility End Date:</span>
+                        <span class="result-value">${data.eligibilityEndDate}</span>
+                    </div>
+                `;
+            }
         }
         
         errorHtml += `
@@ -593,6 +614,7 @@ const initializeAiAgentForm = () => {
         resultContent.innerHTML = '';
         aiCandidateNumberInput.value = '';
         examFormInput.value = '';
+        eligibilityEndDateInput.value = '';
         aiCandidateNumberInput.focus();
     };
 
@@ -617,9 +639,9 @@ const initializeAiAgentForm = () => {
 };
 
 // API call to trigger n8n webhook
-const triggerN8nWebhook = async (candidateNumber, examForm) => {
+const triggerN8nWebhook = async (candidateNumber, examForm, eligibilityEndDate) => {
     try {
-        console.log('🚀 Triggering n8n webhook:', { candidateNumber, examForm });
+        console.log('🚀 Triggering n8n webhook:', { candidateNumber, examForm, eligibilityEndDate });
 
         const response = await fetch('/api/webhook/n8n', {
             method: 'POST',
@@ -628,7 +650,8 @@ const triggerN8nWebhook = async (candidateNumber, examForm) => {
             },
             body: JSON.stringify({
                 candidateNumber: candidateNumber,
-                examForm: examForm
+                examForm: examForm,
+                eligibilityEndDate: eligibilityEndDate
             })
         });
 

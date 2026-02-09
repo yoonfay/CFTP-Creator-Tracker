@@ -107,11 +107,43 @@
                                 </div>
                                 <div class="form-field">
                                     <label for="examForm">Exam Form</label>
-                                    <input
-                                        type="text"
+                                    <select
                                         id="examForm"
                                         name="examForm"
-                                        placeholder="e.g., L1AB Form 1"
+                                        required
+                                        autocomplete="off"
+                                    >
+                                        <option value="">Select an exam form</option>
+                                        <optgroup label="L1AB Forms">
+                                            <option value="L1AB Form 1">L1AB Form 1</option>
+                                            <option value="L1AB Form 2">L1AB Form 2</option>
+                                            <option value="L1AB Form 3">L1AB Form 3</option>
+                                            <option value="L1AB Form 4">L1AB Form 4</option>
+                                        </optgroup>
+                                        <optgroup label="L1A Forms">
+                                            <option value="L1A Form 1">L1A Form 1</option>
+                                            <option value="L1A Form 2">L1A Form 2</option>
+                                        </optgroup>
+                                        <optgroup label="L1B Forms">
+                                            <option value="L1B Form 1">L1B Form 1</option>
+                                            <option value="L1B Form 2">L1B Form 2</option>
+                                        </optgroup>
+                                        <optgroup label="L2A Forms">
+                                            <option value="L2A Form 1">L2A Form 1</option>
+                                            <option value="L2A Form 2">L2A Form 2</option>
+                                        </optgroup>
+                                        <optgroup label="L2B Forms">
+                                            <option value="L2B Form 1">L2B Form 1</option>
+                                            <option value="L2B Form 2">L2B Form 2</option>
+                                        </optgroup>
+                                    </select>
+                                </div>
+                                <div class="form-field">
+                                    <label for="eligibilityEndDate">Eligibility End Date</label>
+                                    <input
+                                        type="date"
+                                        id="eligibilityEndDate"
+                                        name="eligibilityEndDate"
                                         required
                                         autocomplete="off"
                                     />

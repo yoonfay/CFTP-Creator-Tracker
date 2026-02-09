@@ -25,8 +25,9 @@ const GEE_CONFIG = {
 };
 
 // Load n8n webhook configuration from .env file
+// Use production URL for proper workflow execution
 const N8N_CONFIG = {
-    WEBHOOK_URL: process.env.N8N_WEBHOOK_URL
+    WEBHOOK_URL: process.env.N8N_WEBHOOK_URL  // Production webhook - waits for workflow completion
 };
 
 // Verify credentials are loaded
@@ -55,9 +56,10 @@ if (!GEE_CONFIG.PASSWORD) {
 
 if (!N8N_CONFIG.WEBHOOK_URL) {
     console.warn('⚠️  WARNING: n8n webhook URL not found in .env file');
-    console.warn('   Add N8N_WEBHOOK_URL to .env file if you plan to use n8n webhook integration');
+    console.warn('   Add N8N_WEBHOOK_URL and N8N_WEBHOOK_URL_TEST to .env file if you plan to use n8n webhook integration');
 } else {
-    console.log('✅ n8n webhook configuration loaded');
+    const webhookType = NODE_ENV === 'production' ? 'PRODUCTION' : 'TEST';
+    console.log(`✅ n8n webhook configuration loaded (${webhookType} URL)`);
     console.log('   Webhook URL:', N8N_CONFIG.WEBHOOK_URL.replace(/\/[^\/]*$/, '/***'));
 }
 
@@ -1053,7 +1055,7 @@ app.post('/api/webhook/n8n', async (req, res) => {
         console.log('║              N8N WEBHOOK REQUEST RECEIVED                     ║');
         console.log('╚════════════════════════════════════════════════════════════════╝');
 
-        const { candidateNumber, examForm } = req.body;
+        const { candidateNumber, examForm, eligibilityEndDate } = req.body;
 
         // Validate input
         if (!candidateNumber) {
@@ -1072,6 +1074,14 @@ app.post('/api/webhook/n8n', async (req, res) => {
             });
         }
 
+        if (!eligibilityEndDate) {
+            console.error('❌ ERROR: Eligibility end date is required but was not provided');
+            return res.status(400).json({
+                success: false,
+                error: 'Eligibility end date is required'
+            });
+        }
+
         // Check if n8n webhook URL is configured
         if (!N8N_CONFIG.WEBHOOK_URL) {
             console.error('❌ ERROR: n8n webhook URL is not configured');
@@ -1084,6 +1094,7 @@ app.post('/api/webhook/n8n', async (req, res) => {
         console.log(`\n📋 Request Details:`);
         console.log(`   • Candidate Number: ${candidateNumber}`);
         console.log(`   • Exam Form: ${examForm}`);
+        console.log(`   • Eligibility End Date: ${eligibilityEndDate}`);
         console.log(`   • Timestamp: ${new Date().toISOString()}`);
         console.log(`\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`);
         console.log('📡 Forwarding request to n8n webhook...');
@@ -1100,7 +1111,8 @@ app.post('/api/webhook/n8n', async (req, res) => {
             },
             body: JSON.stringify({
                 candidateNumber: candidateNumber,
-                examForm: examForm
+                examForm: examForm,
+                eligibilityEndDate: eligibilityEndDate
             }),
             signal: controller.signal
         });
@@ -1204,6 +1216,7 @@ app.post('/api/webhook/n8n', async (req, res) => {
             success: true,
             candidateNumber: candidateNumber,
             examForm: examForm,
+            eligibilityEndDate: eligibilityEndDate,
             message: 'Webhook completed',
             data: responseData
         });
